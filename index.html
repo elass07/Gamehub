@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elias's Puzzle Hub | Tailwind Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex items-center justify-center p-4">
+
+    <div id="home-page" class="glass max-w-md w-full p-8 rounded-2xl text-center shadow-2xl">
+        <h1 class="text-4xl font-extrabold mb-4 bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">
+            Puzzle Hub
+        </h1>
+        <p class="text-slate-300 mb-8">Test your logic and memory with three custom-built mini-games.</p>
+        <button onclick="showLobby()" class="w-full bg-blue-600 hover:bg-blue-500 transition-all py-4 rounded-lg font-bold text-xl shadow-lg hover:scale-105 active:scale-95">
+            START PLAYING
+        </button>
+    </div>
+
+    <div id="game-lobby" class="hidden glass max-w-lg w-full p-8 rounded-2xl text-center">
+        <h2 class="text-2xl font-bold mb-6 text-blue-300 text-center">Select a Challenge</h2>
+        <div class="grid grid-cols-1 gap-4">
+            <button onclick="startMemory()" class="p-4 bg-slate-800 hover:bg-slate-700 rounded-xl border border-slate-600 transition-all">🧠 Memory Match</button>
+            <button onclick="startSliding()" class="p-4 bg-slate-800 hover:bg-slate-700 rounded-xl border border-slate-600 transition-all">🧩 Sliding Tiles</button>
+            <button onclick="startGuess()" class="p-4 bg-slate-800 hover:bg-slate-700 rounded-xl border border-slate-600 transition-all">🔢 Number Guess</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="hidden glass max-w-xl w-full p-8 rounded-2xl text-center">
+        <h2 id="game-title" class="text-2xl font-bold mb-4 text-emerald-400 uppercase tracking-widest"></h2>
+        
+        <div id="game-content" class="flex flex-col items-center justify-center min-h-[250px] mb-6">
+            </div>
+
+        <p id="message" class="h-8 mb-4 text-yellow-400 font-medium italic"></p>
+        
+        <button onclick="showLobby()" class="text-sm text-slate-400 hover:text-white transition-colors underline decoration-dotted">
+            Back to Lobby
+        </button>
+    </div>
+
+    <script>
+        const pages = {
+            home: document.getElementById('home-page'),
+            lobby: document.getElementById('game-lobby'),
+            game: document.getElementById('game-screen')
+        };
+        const gameContent = document.getElementById('game-content');
+        const gameTitle = document.getElementById('game-title');
+        const message = document.getElementById('message');
+
+        function switchPage(pageId) {
+            Object.values(pages).forEach(p => p.classList.add('hidden'));
+            pages[pageId].classList.remove('hidden');
+            message.innerText = "";
+        }
+
+        function showLobby() { switchPage('lobby'); }
+
+        // --- GAME 1: MEMORY MATCH ---
+        function startMemory() {
+            switchPage('game');
+            gameTitle.innerText = "Memory Match";
+            const items = ['🔥', '🔥', '⚡', '⚡', '🛸', '🛸', '🌊', '🌊'];
+            const shuffled = items.sort(() => Math.random() - 0.5);
+            
+            gameContent.className = "grid grid-cols-4 gap-3";
+            gameContent.innerHTML = "";
+            
+            let flipped = [];
+            shuffled.forEach(val => {
+                const card = document.createElement('div');
+                card.className = "w-16 h-16 bg-slate-700 rounded-lg flex items-center justify-center text-2xl cursor-pointer hover:bg-slate-600 transition-colors";
+                card.onclick = function() {
+                    if (flipped.length < 2 && !this.innerText) {
+                        this.innerText = val;
+                        flipped.push(this);
+                        if (flipped.length === 2) {
+                            if (flipped[0].innerText === flipped[1].innerText) {
+                                flipped = [];
+                            } else {
+                                setTimeout(() => {
+                                    flipped.forEach(c => c.innerText = "");
+                                    flipped = [];
+                                }, 600);
+                            }
+                        }
+                    }
+                };
+                gameContent.appendChild(card);
+            });
+        }
+
+        // --- GAME 2: SLIDING TILES ---
+        function startSliding() {
+            switchPage('game');
+            gameTitle.innerText = "Sliding Tiles";
+            let tiles = [1, 2, 3, 4, 5, 6, 7, 8, null].sort(() => Math.random() - 0.5);
+            
+            const render = () => {
+                gameContent.className = "grid grid-cols-3 gap-2";
+                gameContent.innerHTML = "";
+                tiles.forEach((num, i) => {
+                    const tile = document.createElement('div');
+                    tile.className = `w-20 h-20 rounded-lg flex items-center justify-center text-xl font-bold cursor-pointer transition-all ${num ? 'bg-blue-600 shadow-lg' : 'bg-transparent border-2 border-dashed border-slate-700'}`;
+                    tile.innerText = num || "";
+                    tile.onclick = () => {
+                        const empty = tiles.indexOf(null);
+                        const valid = [i-1, i+1, i-3, i+3];
+                        if (valid.includes(empty)) {
+                            [tiles[i], tiles[empty]] = [tiles[empty], tiles[i]];
+                            render();
+                        }
+                    };
+                    gameContent.appendChild(tile);
+                });
+            };
+            render();
+        }
+
+        // --- GAME 3: NUMBER GUESS ---
+        function startGuess() {
+            switchPage('game');
+            gameTitle.innerText = "Number Guess";
+            const target = Math.floor(Math.random() * 50) + 1;
+            
+            gameContent.className = "space-y-4 w-full px-12";
+            gameContent.innerHTML = `
+                <input type="number" id="guessInput" placeholder="1-50" class="w-full p-3 rounded bg-slate-800 border border-slate-600 focus:outline-none focus:border-blue-400 text-center text-xl">
+                <button id="guessBtn" class="w-full bg-emerald-600 py-2 rounded font-bold">GUESS</button>
+            `;
+            
+            document.getElementById('guessBtn').onclick = () => {
+                const val = parseInt(document.getElementById('guessInput').value);
+                if (val === target) message.innerText = "🎯 Spot on! You found it!";
+                else message.innerText = val < target ? "Higher! 📈" : "Lower! 📉";
+            };
+        }
+    </script>
+</body>
+</html>
